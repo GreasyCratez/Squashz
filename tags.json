@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "squashz",
+  "kind": "effect",
+  "style": "dynamics",
+  "family": "Dynamics",
+  "tags": ["compressor", "sustain", "squash", "opto", "parallel", "pedal-style", "circuit-bent"],
+  "clap": ["audio-effect", "compressor", "stereo"],
+  "vst3": "Fx|Dynamics"
+}

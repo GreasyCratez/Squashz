@@ -1,0 +1,46 @@
+{
+  "name": "Squashz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.1.1",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "Sqsz",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "SQUASHZ",
+  "knobs": [
+    {
+      "parameter": 2,
+      "label": "Squash"
+    },
+    {
+      "parameter": 1,
+      "label": "Output"
+    },
+    {
+      "parameter": 4,
+      "label": "Blend"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 8,
+      "label": "Opto"
+    },
+    {
+      "parameter": 6,
+      "label": "Release"
+    },
+    {
+      "parameter": 10,
+      "label": "Bright"
+    }
+  ],
+  "file32": "VST/squashz-arm32.so",
+  "file64": "VST/squashz-arm64.so",
+  "description": "A squash compressor in the style of the classic OTA stompbox: SENSITIVITY and OUTPUT as on the pedal, with the pick-attack click coming through, plus an LA-style opto mode with a program-dependent two-stage release, parallel BLEND, attack, release and knee, a bright shelf, a sidechain high-pass, stereo link, auto makeup and a BENT page of circuit bends.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}
