@@ -100,4 +100,5 @@ pedal is used in the plugin.
 
 ## Changes
 
+* **0.1.2** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **0.1.1** (2026-12-10): First release. Tested on the MPC Key 61 (MPC OS 3.10.1.12) on 2026-12-10.

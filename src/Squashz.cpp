@@ -16,6 +16,7 @@
 // then ours: Blend, Attack, Release, Knee, Mode (Dyna / Opto), Auto makeup, Bright, SC HPF, Link, and the BENT page.
 
 #include "mpc_plugin.h"
+#include "gc_preset_report.h"   // the MPC's knobs follow a preset pick
 #include "squash_engine.h"
 #include "squash_map.h"
 #include "squash_params.h"
@@ -149,7 +150,7 @@ private:
         i.name = "Squashz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('S', 'q', 's', 'z');   // == "uid" in plugin.json
-        i.version = 1000;
+        i.version = 1020;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -175,4 +176,4 @@ private:
     std::atomic<bool> resetPending_{ true };
 };
 
-MPC_PLUGIN_ENTRY(Squashz)
+GC_PLUGIN_ENTRY(Squashz)
