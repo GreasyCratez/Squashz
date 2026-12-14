@@ -6,7 +6,7 @@ The PEDAL page: on the left the pedal upright, drawn from a straight-on photo of
 white line and a dot at its foot (OUTPUT, SENSITIVITY), the vertical INPUT / OUTPUT side texts, a rounded-rectangle logo
 box, a red LED in a black bezel, a satin footswitch button in its stacked chrome nut and the light lowercase wordmark.
 All of it is drawn as lit hardware: one light at the top left, drawn at 4 x and scaled down. Our spin: the maker's logo in
-the rounded box becomes our record crate and "GC", and the wordmark reads "squashz". The reds are muted a little (the
+the rounded box becomes our record crate over GREASYCRATEZ, and the wordmark reads "squashz". The reds are muted a little (the
 house "loud pedals softened" rule). No brand, logo or product name of the real pedal anywhere.
 
 On the right, the deck (ours, labelled so): three Q-Link columns in the pedal's own colours,
@@ -598,21 +598,23 @@ def draw_pedal(im):
         full.paste(tmp, (int(bx(f_xy[0]) - tmp.width / 2), int(by(f_xy[1]) - tmp.height / 2)))
         ink = ImageChops.lighter(ink, full)
     bd = ImageDraw.Draw(ink)
-    # the logo box: a thick rounded outline, our crate and GC inside it (where the maker's logo sits)
+    # the logo box: a thick rounded outline, our mark inside it (where the maker's logo sits): the record crate over
+    # GREASYCRATEZ in heavy wide capitals
     x0, y0, x1, y1 = bx(LOGO_BOX[0]), by(LOGO_BOX[1]), bx(LOGO_BOX[2]), by(LOGO_BOX[3])
     bd.rounded_rectangle([x0, y0, x1, y1], radius=19 * SS, outline=255, width=int(5.5 * SS))
-    gm = Image.new("L", (300 * SS, 120 * SS), 0)
-    tracked(ImageDraw.Draw(gm), (150 * SS, 60 * SS), "GC", mont(84 * SS, 900), 255, track=2.0 * SS)
+    gm = Image.new("L", (900 * SS, 120 * SS), 0)
+    tracked(ImageDraw.Draw(gm), (450 * SS, 60 * SS), "GREASYCRATEZ", mont(84 * SS, 900), 255, track=4.0 * SS)
     gm = gm.crop(gm.getbbox())
-    gh = int((y1 - y0) * 0.50)
-    gm = gm.resize((int(gm.width * gh / gm.height * 1.12), gh), Image.LANCZOS)            # wide, heavy letters
-    cs = 1.34 * SS                                                                         # the crate's unit
-    cw = 32 * cs
-    gap = 11 * SS
-    gx0 = (x0 + x1) / 2 - (cw + gap + gm.width) / 2
-    ink = ImageChops.lighter(ink, crate_mask(ink.width, ink.height, gx0, (y0 + y1) / 2 - 17 * cs, cs))
+    gw = int((x1 - x0) * 0.84)
+    gh = int(gm.height * gw / gm.width * 1.10)                                             # a touch taller, as moulded
+    gm = gm.resize((gw, gh), Image.LANCZOS)
+    cs = 1.00 * SS                                                                         # the crate's unit
+    ch = 30 * cs                                                                           # crate: y + 2 .. y + 32 units
+    gap = 5 * SS
+    top = (y0 + y1) / 2 - (ch + gap + gh) / 2
+    ink = ImageChops.lighter(ink, crate_mask(ink.width, ink.height, (x0 + x1) / 2 - 16 * cs, top - 2 * cs, cs))
     full = Image.new("L", ink.size, 0)
-    full.paste(gm, (int(gx0 + cw + gap), int((y0 + y1) / 2 - gh / 2)))
+    full.paste(gm, (int((x0 + x1) / 2 - gw / 2), int(top + ch + gap)))
     ink = ImageChops.lighter(ink, full)
     # the wordmark: lowercase, light, wide, the pedal's own rhythm
     bd = ImageDraw.Draw(ink)
