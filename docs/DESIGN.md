@@ -41,7 +41,7 @@ a little (the loud-pedals rule): 202, 64, 58, satin.
 | Bright red die-cast box, fine hammer sparkle, a wear chip at the lower right | Same colour, muted; fine glitter plus a coarse blotchy hammer grain, softer bevels, a few worn flecks at the lower right |
 | Two big glossy black knobs with a white line pointer and a small dot at its foot, labels OUTPUT, SENSITIVITY under them | Same layout and size (r 74 px), glossy cap with faint knurl, a dot at the pointer's foot, labels in a wide light sans |
 | Vertical OUTPUT (left) and INPUT (right) on the sides | Same, rotated the same way |
-| The maker's logo in a thick rounded rectangle | Our crate icon and "GC" in the same rounded rectangle |
+| The maker's logo in a thick rounded rectangle | Our Greasy.wtf logo in the same rounded rectangle |
 | Small red LED in a dark bezel | A film strip (dark when off, lit with a halo when on, via led_glow.py) bound to Effect On |
 | Round chrome footswitch in a stacked, threaded nut, shadow to the right | Silver stack of offset discs and a short silver cylinder button, shadow to the right; the touch area covers it |
 | "dyna comp", lowercase, light, wide-spaced | "squashz", lowercase, the same weight and rhythm (Montserrat Light-ish), a faint lip highlight |
@@ -62,7 +62,7 @@ describes 0.1.0; this one is the face as it is now.
 | Knobs | Two big glossy black knobs that nearly touch, white line on the top, a dot at its foot on the skirt | r 77 px, nearly touching; flat gloss top with a soft window reflection and rim light, knurled wall, flared skirt with one specular sweep top-left and a cold bounce low right, lit lip, contact shadow; one pointer: the line crosses the top, runs over its edge and down the wall and skirt (a little dimmer there) into the dot at its foot | Were flat black discs (r 74) with the dot on the wrong side of the centre |
 | Deck knobs | (ours) | The same knob, small, with a lighter lip so it reads on the dark deck | Were the family's knurled cap with a bar |
 | Print | Black, bold grotesque caps | Montserrat 665 squeezed to 93 % width, drawn at 4 x, one ink, a faint lit lower-right edge | Crisper; medium weight as the photo (730 in the first draft of this pass read extra-bold) |
-| Logo box | The maker's logo in a thick rounded rectangle | Crate + "GC" (wide, heavy) centred in the same box, 5.5 px stroke, drawn at 4 x | Crisp edges; the crate was drawn at 1 x |
+| Logo box | The maker's logo in a thick rounded rectangle | The Greasy.wtf logo centred in the same box (from tools/greasy_wtf.png), 5.5 px stroke, drawn at 4 x | Crisp edges |
 | LED | Small red lens deep in a black bezel | Black bezel with a lit shoulder, small domed lens; dark when off, lit with led_glow's halo when on | Bezel had a chrome rim the photo does not have |
 | Footswitch | Plain satin button standing out of a stacked, threaded chrome nut | Washer, three stacked rings with turned-metal (two bright, two dark lobes) reflections, thread lines and the red box mirrored in the dark bands, a well, the button's wall and a satin brushed top with a chamfer; shadow to the lower right | Was a pile of grey discs |
 | Wordmark | "dyna comp": light, wide, squarish lowercase | "squashz" in Jura (OFL) 420, tracked to 74 % of the box width | Was Montserrat Light, a different letter shape |

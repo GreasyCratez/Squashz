@@ -6,7 +6,7 @@ The PEDAL page: on the left the pedal upright, drawn from a straight-on photo of
 white line and a dot at its foot (OUTPUT, SENSITIVITY), the vertical INPUT / OUTPUT side texts, a rounded-rectangle logo
 box, a red LED in a black bezel, a satin footswitch button in its stacked chrome nut and the light lowercase wordmark.
 All of it is drawn as lit hardware: one light at the top left, drawn at 4 x and scaled down. Our spin: the maker's logo in
-the rounded box becomes our record crate and "GC", and the wordmark reads "squashz". The reds are muted a little (the
+the rounded box holds our Greasy.wtf logo, and the wordmark reads "squashz". The reds are muted a little (the
 house "loud pedals softened" rule). No brand, logo or product name of the real pedal anywhere.
 
 On the right, the deck (ours, labelled so): three Q-Link columns in the pedal's own colours,
@@ -334,17 +334,21 @@ def emboss_mask(im, m, depth=1, outline=True):
     im.alpha_composite(dark)
 
 
-def crate_mask(w, h, x, y, s):
-    """Our record crate icon as a mask: a slatted crate with two record sleeves sticking out."""
-    m = Image.new("L", (w, h), 0)
-    d = ImageDraw.Draw(m)
-    d.rectangle([x + 2 * s, y + 6 * s, x + 30 * s, y + 12 * s], fill=255)               # sleeves
-    d.rectangle([x + 6 * s, y + 2 * s, x + 26 * s, y + 8 * s], fill=255)
-    d.rectangle([x, y + 11 * s, x + 32 * s, y + 32 * s], fill=255)                     # the crate
-    for k in range(3):
-        d.rectangle([x + 3 * s, y + (15 + k * 6) * s, x + 29 * s, y + (16.5 + k * 6) * s], fill=0)   # slats
-    d.rounded_rectangle([x + 11 * s, y + 13 * s, x + 21 * s, y + 16 * s], radius=s, fill=0)          # hand hole
-    return m
+_GREASY = None
+
+
+def greasy_alpha(w=None, h=None):
+    """The Greasy.wtf logo (dripping Greasy script and the .wtf crate) as an L mask, w pixels wide or h tall. It comes
+    from greasy_wtf.png beside this file, so the panel shows through the crate's lattice."""
+    global _GREASY
+    if _GREASY is None:
+        _GREASY = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "greasy_wtf.png")).convert("L")
+    if h is None:
+        h = w * _GREASY.height / _GREASY.width
+    h = max(1, int(round(h)))
+    w = max(1, int(round(_GREASY.width * h / _GREASY.height)))
+    return _GREASY.resize((w, h), Image.LANCZOS)
+
 
 
 
@@ -598,21 +602,14 @@ def draw_pedal(im):
         full.paste(tmp, (int(bx(f_xy[0]) - tmp.width / 2), int(by(f_xy[1]) - tmp.height / 2)))
         ink = ImageChops.lighter(ink, full)
     bd = ImageDraw.Draw(ink)
-    # the logo box: a thick rounded outline, our crate and GC inside it (where the maker's logo sits)
+    # the logo box: a thick rounded outline, our mark inside it where the maker's logo sits: the Greasy.wtf logo
     x0, y0, x1, y1 = bx(LOGO_BOX[0]), by(LOGO_BOX[1]), bx(LOGO_BOX[2]), by(LOGO_BOX[3])
     bd.rounded_rectangle([x0, y0, x1, y1], radius=19 * SS, outline=255, width=int(5.5 * SS))
-    gm = Image.new("L", (300 * SS, 120 * SS), 0)
-    tracked(ImageDraw.Draw(gm), (150 * SS, 60 * SS), "GC", mont(84 * SS, 900), 255, track=2.0 * SS)
-    gm = gm.crop(gm.getbbox())
-    gh = int((y1 - y0) * 0.50)
-    gm = gm.resize((int(gm.width * gh / gm.height * 1.12), gh), Image.LANCZOS)            # wide, heavy letters
-    cs = 1.34 * SS                                                                         # the crate's unit
-    cw = 32 * cs
-    gap = 11 * SS
-    gx0 = (x0 + x1) / 2 - (cw + gap + gm.width) / 2
-    ink = ImageChops.lighter(ink, crate_mask(ink.width, ink.height, gx0, (y0 + y1) / 2 - 17 * cs, cs))
+    gm = greasy_alpha(w=(x1 - x0) * 0.86)
+    if gm.height > (y1 - y0) * 0.80:
+        gm = greasy_alpha(h=(y1 - y0) * 0.80)
     full = Image.new("L", ink.size, 0)
-    full.paste(gm, (int(gx0 + cw + gap), int((y0 + y1) / 2 - gh / 2)))
+    full.paste(gm, (int((x0 + x1) / 2 - gm.width / 2), int((y0 + y1) / 2 - gm.height / 2)))
     ink = ImageChops.lighter(ink, full)
     # the wordmark: lowercase, light, wide, the pedal's own rhythm
     bd = ImageDraw.Draw(ink)
