@@ -339,10 +339,10 @@ _GREASY = None
 
 def greasy_alpha(w=None, h=None):
     """The Greasy.wtf logo (dripping Greasy script and the .wtf crate) as an L mask, w pixels wide or h tall. It comes
-    from greasy_wtf.png beside this file, so the panel shows through the crate's lattice."""
+    from brand/greasy-wtf-mask.png (the current mark), so the panel shows through the crate's lattice."""
     global _GREASY
     if _GREASY is None:
-        _GREASY = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "greasy_wtf.png")).convert("L")
+        _GREASY = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand", "greasy-wtf-mask.png")).convert("L")
     if h is None:
         h = w * _GREASY.height / _GREASY.width
     h = max(1, int(round(h)))
@@ -514,12 +514,12 @@ def body_texture(w, h, seed=70, base=BODY, radius=22, bevel=5.0):
     sh = sh / (sh.std() + 1e-6)
     lightfall = 1.045 - 0.085 * (0.45 * xx + 0.55 * yy)        # a touch brighter towards the light
     img = np.array(base, np.float32)[None, None, :] * lightfall[:, :, None]
-    img = img * (1.0 + 0.045 * np.clip(sh, -2.5, 2.5))[:, :, None]
+    img = img * (1.0 + 0.028 * np.clip(sh, -2.5, 2.5))[:, :, None]
     fleck = np.clip((sh - 1.50) / 1.3, 0, 1) ** 1.1            # the bumps' lit shoulders: the hammer "sparkle"
-    img += fleck[:, :, None] * np.array([52.0, 44.0, 38.0], np.float32)
+    img += fleck[:, :, None] * np.array([20.0, 17.0, 15.0], np.float32)
     pit = np.clip((-sh - 1.7) / 1.4, 0, 1)
-    img -= pit[:, :, None] * np.array([30.0, 16.0, 16.0], np.float32)
-    img += noise(W_, H_, seed + 3, blur=0.6, amp=1.6)[:, :, None]
+    img -= pit[:, :, None] * np.array([13.0, 7.0, 7.0], np.float32)
+    img += noise(W_, H_, seed + 3, blur=0.6, amp=0.7)[:, :, None]
     sheen = np.exp(-(((xx * 0.8 + yy * 0.2) - 0.16) / 0.16) ** 2)                # a soft satin band down the left
     img += (sheen * 9.0)[:, :, None] * np.array([1.0, 0.75, 0.72], np.float32)
     m = Image.new("L", (W_, H_), 0)
