@@ -117,6 +117,16 @@ CARD_X0, CARD_X1 = 930, 1258
 DISP = (942, 58, 304, 230)    # the picture panel (x, y, w, h)
 KEY_BOX = (946, 446, 296, 124)
 
+# the 3D plate of the pedal (tools/render_pedal.py, checked in): pedal.png is the whole 1280 x 628 background, anchors.json
+# says where every live control sits on it (handbook references/pedal-3d-process.md)
+CHASSIS = os.path.join(HERE, "chassis")
+with open(os.path.join(CHASSIS, "anchors.json"), encoding="utf-8") as _f:
+    ANCH = json.load(_f)
+FACE_S = 116                                   # a face knob's film strip cell (the white pointer only)
+POINTER = (0.10, 0.72, 0.0)                    # the pointer's span on the knob top, share of the anchor radius; no side run
+INK = (20, 20, 22)
+SILVER_DIM = (150, 152, 158)
+
 
 def font(path, size):
     return ImageFont.truetype(path, size)
@@ -647,21 +657,35 @@ DECK_NAMES = {"Sensitivity": "SENSITIVITY", "Output": "OUTPUT", "Blend": "BLEND"
               "Knee": "KNEE", "Bright": "BRIGHT", "SC HPF": "SC HPF", "Link": "LINK", "Level": "LEVEL"}
 
 
+def value_noise(w, h, cell, rng, sx=1.0):
+    cw = max(1, int(cell * sx))
+    small = rng.random((h // cell + 3, w // cw + 3)).astype(np.float32)
+    im = Image.fromarray((small * 255).astype(np.uint8), "L").resize((w + 2 * cw, h + 2 * cell), Image.BICUBIC)
+    return np.asarray(im.crop((cw, cell, cw + w, cell + h)), np.float32) / 255.0
+
+
+def deck_panel(w, h, seed=9):
+    """The deck: a black screen-printed plate, a faint brush in the paint, a silver double frame."""
+    rng = np.random.default_rng(seed)
+    v = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+    lum = 1.0 + 0.10 * (value_noise(w, h, 1, rng, sx=60.0) - 0.5) + 0.12 * (value_noise(w, h, 80, rng) - 0.5) - 0.18 * v
+    col = np.array(INK, np.float32)[None, None, :] * lum[..., None] + np.array([6.0, 6.0, 7.0])
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], radius=16, fill=255)
+    im = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    im.putalpha(m)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([1, 1, w - 2, h - 2], radius=15, outline=(70, 72, 76, 255), width=2)
+    d.rounded_rectangle([9, 9, w - 10, h - 10], radius=11, outline=rgba(SILVER_DIM), width=2)
+    d.rounded_rectangle([14, 14, w - 15, h - 15], radius=8, outline=rgba(SILVER_DIM, 120), width=1)
+    return im
+
+
 def draw_deck(im):
-    # the deck: a black panel in a frame of the pedal's red
+    # the deck: a black screen-printed plate with a silver double frame, as on Howlz
     soft_shadow(im, [DX0 + 3, 12, DX1 + 3, 622], 18, alpha=160, blur=7)
-    im.alpha_composite(body_texture(DX1 - DX0, 612, seed=71, radius=18, bevel=2.2), (DX0, 8))
+    im.alpha_composite(deck_panel(DX1 - DX0, 612), (DX0, 8))
     d = ImageDraw.Draw(im, "RGBA")
-    d.rounded_rectangle([DX0, 8, DX1 - 1, 619], radius=18, outline=rgba(BODY_EDGE), width=2)
-    inner = Image.new("RGBA", (DX1 - DX0 - 16, 596), rgba(DECK))
-    arr = np.asarray(inner, np.float32)
-    arr[:, :, :3] += noise(inner.width, inner.height, 11, blur=0.8, amp=1.5)[:, :, None]
-    inner = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
-    im_ = Image.new("L", inner.size, 0)
-    ImageDraw.Draw(im_).rounded_rectangle([0, 0, inner.width - 1, inner.height - 1], radius=12, fill=255)
-    im.paste(inner, (DX0 + 8, 16), im_)
-    d = ImageDraw.Draw(im, "RGBA")
-    d.rounded_rectangle([DX0 + 8, 16, DX1 - 9, 611], radius=12, outline=(0, 0, 0, 255), width=1)
     tracked(d, (DX0 + 26, 32), "SQUASH DECK", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0, anchor="lm")
     tracked(d, (CARD_X0 - 16, 32), "OURS: NOT ON THE PEDAL", font(FONT_MED, 14), rgba(DECK_LINE), track=2.0, anchor="rm")
     d.line([(DX0 + 26, 45), (CARD_X0 - 16, 45)], fill=rgba(PRINT_W, 90), width=1)
@@ -895,16 +919,74 @@ def frames_of(p):
     return len(CHOICES[p]) if p in CHOICES else 127
 
 
+def face_origin(name):
+    c = ANCH["knobs"][name]["c"]
+    return int(round(c[0] - FACE_S / 2.0)), int(round(c[1] - FACE_S / 2.0))
+
+
+def face_pointer_strip(name, frames=127, sweep=300.0):
+    """The white line on a rendered knob, along its flat top from near the centre toward the rim. The knob's plane comes
+    from projected points (anchors.json), so the line turns in the plate's own perspective."""
+    a_ = ANCH["knobs"][name]
+    c = np.array(a_["c"])
+    ex, ey = np.array(a_["ex"]) - c, np.array(a_["ey"]) - c
+    ox, oy = face_origin(name)
+    r0, r1, _ = POINTER
+    strip = Image.new("RGBA", (FACE_S, FACE_S * frames), (0, 0, 0, 0))
+    white = (248, 248, 246, 255)
+    wd = 4.6 * SS
+
+    def px(rho, ang):
+        v = c + ex * (rho * math.sin(ang)) + ey * (rho * math.cos(ang))
+        return ((v[0] - ox) * SS, (v[1] - oy) * SS)
+
+    for fi in range(frames):
+        ang = math.radians(-sweep / 2 + sweep * fi / (frames - 1))
+        im = Image.new("RGBA", (FACE_S * SS, FACE_S * SS), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        top = [px(r0, ang), px(r1, ang)]
+        d.line(top, fill=white, width=int(wd))
+        for q in top:
+            d.ellipse([q[0] - wd / 2, q[1] - wd / 2, q[0] + wd / 2, q[1] + wd / 2], fill=white)
+        strip.paste(downsample(im, FACE_S, FACE_S), (0, fi * FACE_S))
+    return strip
+
+
+def led_lit_strip(size):
+    """The LED on the plate: frame 0 nothing (the plate's own dark lens shows), frame 1 the lens lit with a soft glow."""
+    big = size * SS
+    c = big / 2
+    r = ANCH["led_r"] / 1.9 * SS
+    strip = Image.new("RGBA", (size, size * 2), (0, 0, 0, 0))
+    im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([c - r * 2.4, c - r * 2.4, c + r * 2.4, c + r * 2.4], fill=(255, 40, 40, 150))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(r * 0.9)))
+    d = ImageDraw.Draw(im)
+    d.ellipse([c - r, c - r * 0.94, c + r, c + r * 0.94], fill=(236, 30, 36, 255))
+    d.ellipse([c - r * 0.58, c - r * 0.52, c + r * 0.58, c + r * 0.52], fill=(255, 150, 130, 255))
+    d.ellipse([c - r * 0.55, c - r * 0.65, c - r * 0.05, c - r * 0.25], fill=(255, 255, 255, 160))
+    strip.paste(downsample(im, size, size), (0, size))
+    return strip
+
+
+def fs_box():
+    f = ANCH["footswitch"]
+    x0, x1 = int(f["left"][0]) - 2, int(f["right"][0]) + 3
+    y0, y1 = int(f["top"][1]) - 2, int(f["bottom"][1]) + 3
+    return x0, y0, x1 - x0, y1 - y0
+
+
 def face_widgets():
     wg = []
-    s = 2 * (KR + FACE_PAD)
-    for p, c in (("Output", OUT_C), ("Sensitivity", SENS_C)):
-        wg.append(dict(kind="face", param=p, x=int(c[0] - s / 2), y=int(c[1] - s / 2), size=s, strip="knob_face.png", frames=FACE_FRAMES))
+    for p in ("Output", "Sensitivity"):
+        x, y = face_origin(p)
+        wg.append(dict(kind="face", param=p, x=x, y=y, size=FACE_S, strip="face_%s.png" % p.lower(), frames=127))
     ls = 52
-    wg.append(dict(kind="led", param="Effect On", x=int(LED_C[0] - ls / 2), y=int(LED_C[1] - ls / 2), size=ls, strip="led_squash.png", frames=2))
-    px0, py0, px1, py1 = fx(FS_BOX[0]), fy(FS_BOX[1]), fx(FS_BOX[2]), fy(FS_BOX[3])
-    wg.append(dict(kind="button", param="Effect On", x=int(px0), y=int(py0), w=int(px1 - px0), h=int(py1 - py0), on="pad_on.png",
-                   off="pad_off.png"))
+    lc = ANCH["leds"][0]
+    wg.append(dict(kind="led", param="Effect On", x=int(lc[0] - ls / 2), y=int(lc[1] - ls / 2), size=ls, strip="led_squash.png", frames=2))
+    x, y, w, h = fs_box()
+    wg.append(dict(kind="button", param="Effect On", x=x, y=y, w=w, h=h, on="pad_on.png", off="pad_off.png"))
     return wg
 
 
@@ -1104,9 +1186,9 @@ def check_params(params_json):
 
 
 def draw_pedal_tab():
-    im = Image.new("RGBA", (W, HT), BG_BOT + (255,))
-    im.alpha_composite(linear(W, HT, BG_TOP, BG_BOT, 90).convert("RGBA"))
-    draw_pedal(im)
+    im = Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA")
+    if im.size != (W, HT):
+        sys.exit("make_skin: tools/chassis/pedal.png is %s, expected %s" % (im.size, (W, HT)))
     draw_deck(im)
     return im
 
@@ -1131,10 +1213,10 @@ def main():
         im.save(os.path.join(a.out, name), optimize=True)
 
     # the face's knobs: 300 degrees from 7 o'clock, a white line on a black knurled cap
-    save("knob_face.png", knob_strip(KR, FACE_FRAMES, -150, 300, pad=FACE_PAD, ridges=56))
-    save("led_squash.png", led_strip_bezel(52, [None, LED_RED]))
-    pad_w = int(fx(FS_BOX[2]) - fx(FS_BOX[0]))
-    pad_h = int(fy(FS_BOX[3]) - fy(FS_BOX[1]))
+    save("face_output.png", face_pointer_strip("Output"))
+    save("face_sensitivity.png", face_pointer_strip("Sensitivity"))
+    save("led_squash.png", led_lit_strip(52))
+    _x, _y, pad_w, pad_h = fs_box()
     save("pad_on.png", blank(pad_w, pad_h))
     save("pad_off.png", blank(pad_w, pad_h))
     # the deck: the same knob, smaller, with its own sweep (choices step through their positions)
