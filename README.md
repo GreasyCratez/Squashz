@@ -1,5 +1,7 @@
 # Squashz
 
+![Squashz](docs/screenshots/squashz.png)
+
 A squash compressor for Akai MPC standalones, by GreasyCratez. Modelled on the classic OTA "squash" stompbox:
 SENSITIVITY and OUTPUT as on the pedal, the fast attack that lets the pick "click" through, plus our own opto mode, parallel
 BLEND, a bright shelf, a sidechain high-pass, stereo link, auto makeup and a BENT page of circuit bends.
