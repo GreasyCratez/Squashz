@@ -104,22 +104,33 @@ FS_C = (fx(0.495), fy(0.712))                  # the footswitch's washer centre
 LOGO_BOX = (0.245, 0.402, 0.755, 0.518)        # the rounded rectangle round the logo
 FS_BOX = (0.14, 0.655, 0.86, 0.835)            # the touch area of the footswitch
 
+# the 3D plate (tools/render_pedal.py, checked in): desk.png is the butcher-block desk, pedal.png the pedal alone (RGBA,
+# with its own shadow), anchors.json says where every live control sits (handbook pedal-3d-process.md, desk-and-margins.md)
+CHASSIS = os.path.join(HERE, "chassis")
+MARGIN = 26                  # wood showing round the deck
+GAP = 22                     # wood between the pedal and the deck
+
+
+def _pedal_right():
+    """The pedal's right-most solid pixel on the screen (its side jacks), read off the plate."""
+    a = np.asarray(Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA"))[..., 3]
+    return int(np.where((a > 200).any(axis=0))[0].max())
+
+
 # the deck
-DX0, DX1 = 392, 1270
-COL_CX = (482, 658, 834)
-ROW_CY = (116, 248, 380, 512)
+DX0, DX1 = _pedal_right() + GAP, W - MARGIN
+DY0, DY1 = MARGIN, HT - MARGIN
+COL_CX = (DX0 + 90, DX0 + 266, DX0 + 442)
+ROW_CY = (126, 248, 370, 492)
 DKNOB = 72
 NAME_DY = 13                  # knob name centre below the knob
 PILL_DY = 26                  # value pill top below the knob
-VAL_H = 22
+VAL_H = 24
 CELL_W = 140
-CARD_X0, CARD_X1 = 930, 1258
-DISP = (942, 58, 304, 230)    # the picture panel (x, y, w, h)
-KEY_BOX = (946, 446, 296, 124)
+CARD_X0, CARD_X1 = DX1 - 340, DX1 - 12
+DISP = (CARD_X0 + 12, 72, 304, 230)    # the picture panel (x, y, w, h)
+KEY_BOX = (CARD_X0 + 16, 446, 296, 110)
 
-# the 3D plate of the pedal (tools/render_pedal.py, checked in): pedal.png is the whole 1280 x 628 background, anchors.json
-# says where every live control sits on it (handbook references/pedal-3d-process.md)
-CHASSIS = os.path.join(HERE, "chassis")
 with open(os.path.join(CHASSIS, "anchors.json"), encoding="utf-8") as _f:
     ANCH = json.load(_f)
 FACE_S = 116                                   # a face knob's film strip cell (the white pointer only)
@@ -681,26 +692,43 @@ def deck_panel(w, h, seed=9):
     return im
 
 
+def desk():
+    """Behind everything: the butcher-block desk, lit like the pedal (tools/chassis/desk.png, render_pedal.py --desk)."""
+    im = Image.open(os.path.join(CHASSIS, "desk.png")).convert("RGBA")
+    if im.size != (W, HT):
+        sys.exit("make_skin: tools/chassis/desk.png is %s, expected %s" % (im.size, (W, HT)))
+    return im
+
+
+def lay_panel(im, pan, x, y):
+    """Lay a deck panel on the desk: a tight contact shadow and a wider soft one, thrown right and down like the
+    pedal's (the key light is up and to the left)."""
+    a = pan.getchannel("A")
+    for dx, dy, blur, alpha in ((2, 3, 2.5, 150), (7, 10, 13, 115)):
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((18, 10, 4, alpha), (x + dx, y + dy), a)
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+    im.alpha_composite(pan, (x, y))
+
+
 def draw_deck(im):
-    # the deck: a black screen-printed plate with a silver double frame, as on Howlz
-    soft_shadow(im, [DX0 + 3, 12, DX1 + 3, 622], 18, alpha=160, blur=7)
-    im.alpha_composite(deck_panel(DX1 - DX0, 612), (DX0, 8))
+    # the deck: a black screen-printed plate with a silver double frame, as on Howlz, lying on the desk
+    lay_panel(im, deck_panel(DX1 - DX0, DY1 - DY0), DX0, DY0)
     d = ImageDraw.Draw(im, "RGBA")
-    tracked(d, (DX0 + 26, 32), "SQUASH DECK", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0, anchor="lm")
-    tracked(d, (CARD_X0 - 16, 32), "OURS: NOT ON THE PEDAL", font(FONT_MED, 14), rgba(DECK_LINE), track=2.0, anchor="rm")
-    d.line([(DX0 + 26, 45), (CARD_X0 - 16, 45)], fill=rgba(PRINT_W, 90), width=1)
+    tracked(d, (DX0 + 26, 53), "SQUASH DECK", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0, anchor="lm")
+    tracked(d, (CARD_X0 - 16, 53), "OURS: NOT ON THE PEDAL", font(FONT_MED, 14), rgba(DECK_LINE), track=2.0, anchor="rm")
     for (title, params), cx in zip(DECK_COLS, COL_CX):
-        tracked(d, (cx, 60), title, font(FONT_SEMI, 15), rgba(DECK_LINE), track=2.4)
+        tracked(d, (cx, 74), title, font(FONT_SEMI, 15), rgba(DECK_LINE), track=2.4)
         for r, p in enumerate(params):
             if p in DECK_NAMES:
                 tracked(d, (cx, ROW_CY[r] + DKNOB // 2 + NAME_DY), DECK_NAMES[p], font(FONT_SEMI, 17), rgba(PRINT_W), track=1.2)
     # the picture panel
-    d.line([(CARD_X0 - 6, 24), (CARD_X0 - 6, 604)], fill=rgba(PRINT_W, 50), width=1)
-    tracked(d, ((CARD_X0 + CARD_X1) / 2, 32), "THE SQUASH", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0)
+    d.line([(CARD_X0 - 6, 50), (CARD_X0 - 6, 578)], fill=rgba(PRINT_W, 50), width=1)
+    tracked(d, ((CARD_X0 + CARD_X1) / 2, 54), "THE SQUASH", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0)
     x, y, w, h = DISP
     d.rounded_rectangle([x - 4, y - 4, x + w + 4, y + h + 4], radius=8, fill=(6, 6, 7, 255), outline=(66, 60, 62, 255), width=1)
     leg = font(FONT_MED, 15)
-    lx, ly = CARD_X0 + 14, 318
+    lx, ly = CARD_X0 + 14, 322
     d.line([(lx, ly), (lx + 26, ly)], fill=(150, 146, 148, 255), width=2)
     for k in range(0, 26, 8):                                   # dashed = no squash
         d.line([(lx + k, ly), (lx + k + 4, ly)], fill=(6, 6, 7, 255), width=3)
@@ -711,7 +739,7 @@ def draw_deck(im):
     d.text((lx + 38, ly + 42), "ring = where the squash starts", font=leg, fill=rgba(PRINT_W, 220))
     d.text((lx, ly + 76), "right: the pick click gets through", font=leg, fill=rgba(PRINT_W, 170))
     d.text((lx, ly + 98), "before the gain closes", font=leg, fill=rgba(PRINT_W, 170))
-    tracked(d, ((CARD_X0 + CARD_X1) / 2, 598), "OPTO: SENSITIVITY IS THE PEAK REDUCTION", font(FONT_MED, 15),
+    tracked(d, ((CARD_X0 + CARD_X1) / 2, 570), "OPTO: SENSITIVITY IS THE PEAK REDUCTION", font(FONT_MED, 15),
             rgba(DECK_LINE, 200), track=0.8)
 
 
@@ -890,7 +918,7 @@ def knob_cell_def(strip, size, frames):
     kx = (w - size) // 2
     children = [focus_child(w, h),
                 entry("knob", "Knob", knob_filmstrip_data(strip, frames), "%d 0 %d %d" % (kx, size, size), "No", "Show", "Always"),
-                entry("value", "Label", label("Value", argb(VAL_COL), 19.0), "%d %d %d %d" % ((w - 118) // 2, size + PILL_DY - 1, 118, VAL_H),
+                entry("value", "Label", label("Value", argb(VAL_COL), 22.0), "%d %d %d %d" % ((w - 118) // 2, size + PILL_DY - 1, 118, VAL_H),
                       "No", "Show", "Always")]
     return component_definition(acts("knob overlay"), children, "00000000")
 
@@ -1079,7 +1107,7 @@ def build_tui(widgets, defs_extra):
     bdefs, bchildren, brects = bent_board.tui_page(bent_spec.SPEC, H)
     defs.extend(bdefs.items())
     tabs = [obj(("version", 1), ("tabName", "PEDAL"), ("fnKeyIndex", 0), ("fnKeySubIndex", 0),
-                ("componentDefinition", component_definition([], ch, "ff101214", bg_image="bg_pedal.png")),
+                ("componentDefinition", component_definition([], ch, "ff5e4330", bg_image="bg_pedal.png")),
                 ("qlinkBoundsData", pedal_qrects())),
             obj(("version", 1), ("tabName", "BENT"), ("fnKeyIndex", 1), ("fnKeySubIndex", 0),
                 ("componentDefinition", component_definition([], bchildren, "ff101214", bg_image="bg_bent.png")),
@@ -1186,10 +1214,23 @@ def check_params(params_json):
 
 
 def draw_pedal_tab():
-    im = Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA")
-    if im.size != (W, HT):
-        sys.exit("make_skin: tools/chassis/pedal.png is %s, expected %s" % (im.size, (W, HT)))
+    plate = Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA")
+    if plate.size != (W, HT):
+        sys.exit("make_skin: tools/chassis/pedal.png is %s, expected %s" % (plate.size, (W, HT)))
+    im = desk()
     draw_deck(im)
+    # value slots printed into the background (an Image widget under the value label was not drawn on the MPC)
+    dd = ImageDraw.Draw(im, "RGBA")
+    for wd in deck_widgets():
+        if wd["kind"] == "knob":
+            x0 = wd["cx"] - 59
+            y0 = wd["cy"] - wd["size"] // 2 + wd["size"] + PILL_DY
+            dd.rounded_rectangle([x0, y0, x0 + 118, y0 + VAL_H], radius=5, fill=(4, 4, 5, 255), outline=(66, 60, 62, 255))
+    # last: the pedal's shadow lies on the desk and on the deck's first 12 px, and fades out there so it never dims the
+    # deck's print (everything right of DX0 on the plate is shadow; the solid pedal ends GAP px before it)
+    a = np.asarray(plate, np.float32).copy()
+    a[DY0:DY1, :, 3] *= np.clip((DX0 + 12 - np.arange(W, dtype=np.float32)) / 12.0, 0.0, 1.0)
+    im.alpha_composite(Image.fromarray(a.astype(np.uint8), "RGBA"))
     return im
 
 
@@ -1237,13 +1278,6 @@ def main():
         save("disp_%d.png" % m, display_strip(bool(m)))
 
     bg_pedal = draw_pedal_tab()
-    # value slots printed into the background (an Image widget under the value label was not drawn on the MPC)
-    dd = ImageDraw.Draw(bg_pedal, "RGBA")
-    for wd in deck_widgets():
-        if wd["kind"] == "knob":
-            x0 = wd["cx"] - 59
-            y0 = wd["cy"] - wd["size"] // 2 + wd["size"] + PILL_DY
-            dd.rounded_rectangle([x0, y0, x0 + 118, y0 + VAL_H], radius=5, fill=(4, 4, 5, 255), outline=(66, 60, 62, 255))
     bg_pedal.convert("RGB").save(os.path.join(a.out, "bg_pedal.png"), optimize=True)
 
     bg_bent = bent_board.render_page(bent_spec.SPEC)
